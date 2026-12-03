@@ -1903,12 +1903,109 @@ zabbix_export:
                   value: netdev
                 - tag: device
                   value: '{#DEVNAME}'
+        - uuid: 7e723014f23f41b6b264f8833bba55dc
+          name: 'Ethernet Port Discovery'
+          type: TRAP
+          key: fritzbox.ethport.discovery
+          lifetime: 30d
+          item_prototypes:
+            - uuid: 35f0aa13f84b4b85b565f7548148dd6e
+              name: 'Ethernet [{#PORTLABEL}]: speed'
+              type: TRAP
+              key: 'fritzbox.ethport[{#IFNAME},speed]'
+              units: '!Mbit/s'
+              tags:
+                - tag: component
+                  value: ethport
+            - uuid: 81fea44eaaea413ca6d3bc40726dea02
+              name: 'Ethernet [{#PORTLABEL}]: maxspeed'
+              type: TRAP
+              key: 'fritzbox.ethport[{#IFNAME},maxspeed]'
+              units: '!Mbit/s'
+              tags:
+                - tag: component
+                  value: ethport
+            - uuid: 1e8eeb803fdd40828a4351715a965450
+              name: 'Ethernet [{#PORTLABEL}]: carrier'
+              type: TRAP
+              key: 'fritzbox.ethport[{#IFNAME},carrier]'
+              tags:
+                - tag: component
+                  value: ethport
+            - uuid: 6da1a6b2981b4a8c9c064a532d2f5caf
+              name: 'Ethernet [{#PORTLABEL}]: eee_active'
+              type: TRAP
+              key: 'fritzbox.ethport[{#IFNAME},eee_active]'
+              tags:
+                - tag: component
+                  value: ethport
+            - uuid: e56e86c8f5d24160abe15b77364523bd
+              name: 'Ethernet [{#PORTLABEL}]: eee_supported'
+              type: TRAP
+              key: 'fritzbox.ethport[{#IFNAME},eee_supported]'
+              tags:
+                - tag: component
+                  value: ethport
+            - uuid: 6ea9b6059d7846bfb73abfe348e9da24
+              name: 'Ethernet [{#PORTLABEL}]: eee_mode'
+              type: TRAP
+              key: 'fritzbox.ethport[{#IFNAME},eee_mode]'
+              tags:
+                - tag: component
+                  value: ethport
+            - uuid: 1402a02650944bf3b476140fef037aa3
+              name: 'Ethernet [{#PORTLABEL}]: portmode'
+              type: TRAP
+              key: 'fritzbox.ethport[{#IFNAME},portmode]'
+              tags:
+                - tag: component
+                  value: ethport
+            - uuid: 0b76cfcb275845cbb3dffe375c9e40b8
+              name: 'Ethernet [{#PORTLABEL}]: function'
+              type: TRAP
+              key: 'fritzbox.ethport[{#IFNAME},function]'
+              value_type: TEXT
+              tags:
+                - tag: component
+                  value: ethport
+            - uuid: 2747f2fa07e44671835159e23a80ae89
+              name: 'Ethernet [{#PORTLABEL}]: label'
+              type: TRAP
+              key: 'fritzbox.ethport[{#IFNAME},label]'
+              value_type: TEXT
+              tags:
+                - tag: component
+                  value: ethport
+            - uuid: 7f2643813aea4bd6a45e22c53af7084a
+              name: 'Ethernet [{#PORTLABEL}]: speed_list'
+              type: TRAP
+              key: 'fritzbox.ethport[{#IFNAME},speed_list]'
+              value_type: TEXT
+              tags:
+                - tag: component
+                  value: ethport
+          trigger_prototypes:
+            - uuid: d33fe77a3d494a8ca4555db14f9be983
+              expression: '{$FRITZBOX.ETHPORT.MIN_SPEED:"{#IFNAME}"}>0 and last(/AVM FritzBox TR-064/fritzbox.ethport[{#IFNAME},carrier])=1 and last(/AVM FritzBox TR-064/fritzbox.ethport[{#IFNAME},speed])<{$FRITZBOX.ETHPORT.MIN_SPEED:"{#IFNAME}"}'
+              name: 'Ethernet [{#PORTLABEL}]: Link speed degraded'
+              priority: WARNING
+            - uuid: e4d353c8fa714dc3a365e1de49196dae
+              expression: '{$FRITZBOX.ETHPORT.MIN_SPEED:"{#IFNAME}"}>0 and last(/AVM FritzBox TR-064/fritzbox.ethport[{#IFNAME},carrier])=0'
+              name: 'Ethernet [{#PORTLABEL}]: Link disconnected'
+              priority: WARNING
+            - uuid: f0960d2e42ca425e8481e96a0fd7103c
+              expression: '{$FRITZBOX.ETHPORT.MIN_SPEED:"{#IFNAME}"}>0 and nodata(/AVM FritzBox TR-064/fritzbox.ethport[{#IFNAME},speed],5m)=1'
+              name: 'Ethernet [{#PORTLABEL}]: Data missing'
+              priority: WARNING
       tags:
         - tag: class
           value: network
         - tag: vendor
           value: AVM
       macros:
+        - macro: '{$FRITZBOX.ETHPORT.MIN_SPEED}'
+          value: '0'
+          description: '0 disables alarms; set per interface context to expected Mbit/s'
         - macro: '{$FRITZBOX.CPU_TEMP.HIGH}'
           value: '90'
         - macro: '{$FRITZBOX.CPU_TEMP.WARN}'
@@ -1925,6 +2022,740 @@ zabbix_export:
           value: '85'
         - macro: '{$FRITZBOX.UPTIME.MIN}'
           value: '600'
+      dashboards:
+      - uuid: 57b7772e3f8142639a32c35c138c5428
+        name: FRITZ!Box Dashboard
+        pages:
+        - name: Overview
+          widgets:
+          - type: item
+            name: Model
+            x: '0'
+            y: '0'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.device.model
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: item
+            name: FRITZ!OS
+            x: '18'
+            y: '0'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.device.firmware
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: item
+            name: System uptime
+            x: '36'
+            y: '0'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.device.uptime
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: item
+            name: Internet status
+            x: '54'
+            y: '0'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wan.connection_status
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: gauge
+            name: CPU utilization
+            x: '0'
+            y: '2'
+            width: '12'
+            height: '4'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.system.cpu_usage
+            - type: STRING
+              name: min
+              value: '0'
+            - type: STRING
+              name: max
+              value: '100'
+            - type: INTEGER
+              name: angle
+              value: '270'
+            - type: INTEGER
+              name: decimal_places
+              value: '0'
+            - type: INTEGER
+              name: show.0
+              value: '2'
+            - type: INTEGER
+              name: show.1
+              value: '3'
+            - type: INTEGER
+              name: show.2
+              value: '4'
+            - type: INTEGER
+              name: show.3
+              value: '5'
+            - type: STRING
+              name: thresholds.0.color
+              value: 3BC97D
+            - type: STRING
+              name: thresholds.0.threshold
+              value: '0'
+            - type: STRING
+              name: thresholds.1.color
+              value: FCCB1D
+            - type: STRING
+              name: thresholds.1.threshold
+              value: '80'
+            - type: STRING
+              name: thresholds.2.color
+              value: E65660
+            - type: STRING
+              name: thresholds.2.threshold
+              value: '90'
+            - type: INTEGER
+              name: th_show_arc
+              value: '1'
+            - type: INTEGER
+              name: th_show_labels
+              value: '1'
+          - type: gauge
+            name: RAM utilization
+            x: '0'
+            y: '6'
+            width: '12'
+            height: '4'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.system.ram_usage_percent
+            - type: STRING
+              name: min
+              value: '0'
+            - type: STRING
+              name: max
+              value: '100'
+            - type: INTEGER
+              name: angle
+              value: '270'
+            - type: INTEGER
+              name: decimal_places
+              value: '0'
+            - type: INTEGER
+              name: show.0
+              value: '2'
+            - type: INTEGER
+              name: show.1
+              value: '3'
+            - type: INTEGER
+              name: show.2
+              value: '4'
+            - type: INTEGER
+              name: show.3
+              value: '5'
+            - type: STRING
+              name: thresholds.0.color
+              value: 3BC97D
+            - type: STRING
+              name: thresholds.0.threshold
+              value: '0'
+            - type: STRING
+              name: thresholds.1.color
+              value: FCCB1D
+            - type: STRING
+              name: thresholds.1.threshold
+              value: '80'
+            - type: STRING
+              name: thresholds.2.color
+              value: E65660
+            - type: STRING
+              name: thresholds.2.threshold
+              value: '90'
+            - type: INTEGER
+              name: th_show_arc
+              value: '1'
+            - type: INTEGER
+              name: th_show_labels
+              value: '1'
+          - type: svggraph
+            name: CPU utilization
+            x: '12'
+            y: '2'
+            width: '42'
+            height: '4'
+            fields:
+            - type: INTEGER
+              name: ds.0.dataset_type
+              value: '0'
+            - type: ITEM
+              name: ds.0.itemids.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.system.cpu_usage
+            - type: STRING
+              name: ds.0.color.0
+              value: 4FC3F7
+            - type: INTEGER
+              name: ds.0.width
+              value: '2'
+            - type: INTEGER
+              name: righty
+              value: '0'
+            - type: INTEGER
+              name: legend_statistic
+              value: '1'
+            - type: STRING
+              name: reference
+              value: ECDJB
+          - type: svggraph
+            name: RAM utilization
+            x: '12'
+            y: '6'
+            width: '42'
+            height: '4'
+            fields:
+            - type: INTEGER
+              name: ds.0.dataset_type
+              value: '0'
+            - type: ITEM
+              name: ds.0.itemids.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.system.ram_usage_percent
+            - type: STRING
+              name: ds.0.color.0
+              value: 4FC3F7
+            - type: INTEGER
+              name: ds.0.width
+              value: '2'
+            - type: INTEGER
+              name: righty
+              value: '0'
+            - type: INTEGER
+              name: legend_statistic
+              value: '1'
+            - type: STRING
+              name: reference
+              value: AFIHB
+          - type: item
+            name: CPU temperature
+            x: '54'
+            y: '2'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.system.cpu_temperature
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: item
+            name: Active devices
+            x: '54'
+            y: '4'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.lan.active_hosts
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: item
+            name: WAN uptime
+            x: '54'
+            y: '6'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wan.connection_uptime
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: item
+            name: Collector status
+            x: '54'
+            y: '8'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.collector.status
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: svggraph
+            name: Physical Ethernet link speeds
+            x: '0'
+            y: '10'
+            width: '72'
+            height: '5'
+            fields:
+            - type: STRING
+              name: ds.0.items.0
+              value: 'Ethernet *: speed'
+            - type: STRING
+              name: ds.0.color
+              value: 4FC3F7
+            - type: INTEGER
+              name: ds.0.width
+              value: '2'
+            - type: INTEGER
+              name: righty
+              value: '0'
+            - type: INTEGER
+              name: legend_statistic
+              value: '1'
+            - type: STRING
+              name: reference
+              value: EGMOB
+        - name: Internet & Traffic
+          widgets:
+          - type: item
+            name: Access type
+            x: '0'
+            y: '0'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wan.access_type
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: item
+            name: Public IPv4
+            x: '18'
+            y: '0'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wan.external_ip
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: item
+            name: Download capacity
+            x: '36'
+            y: '0'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wan.downstream_max_bps
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: item
+            name: Upload capacity
+            x: '54'
+            y: '0'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wan.upstream_max_bps
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: svggraph
+            name: WAN current rates
+            x: '0'
+            y: '2'
+            width: '72'
+            height: '5'
+            fields:
+            - type: INTEGER
+              name: ds.0.dataset_type
+              value: '0'
+            - type: ITEM
+              name: ds.0.itemids.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wan.downstream_current_bps
+            - type: STRING
+              name: ds.0.color.0
+              value: 4FC3F7
+            - type: INTEGER
+              name: ds.0.width
+              value: '2'
+            - type: INTEGER
+              name: ds.1.dataset_type
+              value: '0'
+            - type: ITEM
+              name: ds.1.itemids.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wan.upstream_current_bps
+            - type: STRING
+              name: ds.1.color.0
+              value: EF5350
+            - type: INTEGER
+              name: ds.1.width
+              value: '2'
+            - type: INTEGER
+              name: righty
+              value: '0'
+            - type: INTEGER
+              name: legend_statistic
+              value: '1'
+            - type: STRING
+              name: reference
+              value: DIDIC
+          - type: svggraph
+            name: WAN cumulative byte counters
+            x: '0'
+            y: '7'
+            width: '72'
+            height: '4'
+            fields:
+            - type: INTEGER
+              name: ds.0.dataset_type
+              value: '0'
+            - type: ITEM
+              name: ds.0.itemids.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wan.bytes_received
+            - type: STRING
+              name: ds.0.color.0
+              value: 4FC3F7
+            - type: INTEGER
+              name: ds.0.width
+              value: '2'
+            - type: INTEGER
+              name: ds.1.dataset_type
+              value: '0'
+            - type: ITEM
+              name: ds.1.itemids.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wan.bytes_sent
+            - type: STRING
+              name: ds.1.color.0
+              value: EF5350
+            - type: INTEGER
+              name: ds.1.width
+              value: '2'
+            - type: INTEGER
+              name: righty
+              value: '0'
+            - type: INTEGER
+              name: legend_statistic
+              value: '1'
+            - type: STRING
+              name: reference
+              value: IMJME
+          - type: item
+            name: Today received
+            x: '0'
+            y: '11'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.traffic.today.bytes_received
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: item
+            name: Today sent
+            x: '18'
+            y: '11'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.traffic.today.bytes_sent
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: item
+            name: Month received
+            x: '36'
+            y: '11'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.traffic.month.bytes_received
+            - type: INTEGER
+              name: show.0
+              value: '2'
+          - type: item
+            name: Month sent
+            x: '54'
+            y: '11'
+            width: '18'
+            height: '2'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.traffic.month.bytes_sent
+            - type: INTEGER
+              name: show.0
+              value: '2'
+        - name: Ethernet & Mesh
+          widgets:
+          - type: svggraph
+            name: Negotiated Ethernet speed (Mbit/s)
+            x: '0'
+            y: '0'
+            width: '72'
+            height: '5'
+            fields:
+            - type: STRING
+              name: ds.0.items.0
+              value: 'Ethernet *: speed'
+            - type: STRING
+              name: ds.0.color
+              value: 4FC3F7
+            - type: INTEGER
+              name: ds.0.width
+              value: '2'
+            - type: INTEGER
+              name: righty
+              value: '0'
+            - type: INTEGER
+              name: legend_statistic
+              value: '1'
+            - type: STRING
+              name: reference
+              value: FEJAK
+          - type: svggraph
+            name: Physical link (carrier)
+            x: '0'
+            y: '5'
+            width: '36'
+            height: '4'
+            fields:
+            - type: STRING
+              name: ds.0.items.0
+              value: 'Ethernet *: carrier'
+            - type: STRING
+              name: ds.0.color
+              value: 4FC3F7
+            - type: INTEGER
+              name: ds.0.width
+              value: '2'
+            - type: INTEGER
+              name: righty
+              value: '0'
+            - type: INTEGER
+              name: legend_statistic
+              value: '1'
+            - type: STRING
+              name: reference
+              value: BKKAA
+          - type: svggraph
+            name: Energy Efficient Ethernet
+            x: '36'
+            y: '5'
+            width: '36'
+            height: '4'
+            fields:
+            - type: STRING
+              name: ds.0.items.0
+              value: 'Ethernet *: eee_active'
+            - type: STRING
+              name: ds.0.color
+              value: 4FC3F7
+            - type: INTEGER
+              name: ds.0.width
+              value: '2'
+            - type: INTEGER
+              name: righty
+              value: '0'
+            - type: INTEGER
+              name: legend_statistic
+              value: '1'
+            - type: STRING
+              name: reference
+              value: CCJBJ
+          - type: svggraph
+            name: Device reported link speeds
+            x: '0'
+            y: '9'
+            width: '48'
+            height: '5'
+            fields:
+            - type: STRING
+              name: ds.0.items.0
+              value: 'Device *: Speed'
+            - type: STRING
+              name: ds.0.color
+              value: 4FC3F7
+            - type: INTEGER
+              name: ds.0.width
+              value: '2'
+            - type: INTEGER
+              name: righty
+              value: '0'
+            - type: INTEGER
+              name: legend_statistic
+              value: '1'
+            - type: STRING
+              name: reference
+              value: EOPNC
+          - type: svggraph
+            name: WLAN clients
+            x: '48'
+            y: '9'
+            width: '24'
+            height: '5'
+            fields:
+            - type: INTEGER
+              name: ds.0.dataset_type
+              value: '0'
+            - type: ITEM
+              name: ds.0.itemids.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wlan.2g.total_associations
+            - type: STRING
+              name: ds.0.color.0
+              value: 4FC3F7
+            - type: INTEGER
+              name: ds.0.width
+              value: '2'
+            - type: INTEGER
+              name: ds.1.dataset_type
+              value: '0'
+            - type: ITEM
+              name: ds.1.itemids.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wlan.5g.total_associations
+            - type: STRING
+              name: ds.1.color.0
+              value: EF5350
+            - type: INTEGER
+              name: ds.1.width
+              value: '2'
+            - type: INTEGER
+              name: ds.2.dataset_type
+              value: '0'
+            - type: ITEM
+              name: ds.2.itemids.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.wlan.guest.total_associations
+            - type: STRING
+              name: ds.2.color.0
+              value: 3BC97D
+            - type: INTEGER
+              name: ds.2.width
+              value: '2'
+            - type: INTEGER
+              name: righty
+              value: '0'
+            - type: INTEGER
+              name: legend_statistic
+              value: '1'
+            - type: STRING
+              name: reference
+              value: DODHI
+        - name: Events & Problems
+          widgets:
+          - type: problems
+            name: Current problems
+            x: '0'
+            y: '0'
+            width: '72'
+            height: '7'
+            fields:
+            - type: INTEGER
+              name: show_opdata
+              value: '1'
+          - type: toptriggers
+            name: Frequent problems
+            x: '0'
+            y: '7'
+            width: '48'
+            height: '6'
+          - type: item
+            name: Latest FRITZ!Box log entry
+            x: '48'
+            y: '7'
+            width: '24'
+            height: '6'
+            fields:
+            - type: ITEM
+              name: itemid.0
+              value:
+                host: AVM FritzBox TR-064
+                key: fritzbox.device.log
+            - type: INTEGER
+              name: show.0
+              value: '2'
   triggers:
     - uuid: 59887c14bfd24fb49d6f0ee2d0302ca4
       expression: 'last(/AVM FritzBox TR-064/fritzbox.wan.connection_uptime)<{$FRITZBOX.UPTIME.MIN} and last(/AVM FritzBox TR-064/fritzbox.device.uptime)>{$FRITZBOX.UPTIME.MIN}'
