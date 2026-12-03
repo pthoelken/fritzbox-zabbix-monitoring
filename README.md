@@ -219,3 +219,9 @@ https://hub.docker.com/r/pthoelken/fritzbox-zabbix-monitoring
 ## Issues
 
 https://github.com/pthoelken/fritzbox-zabbix-monitoring/issues
+
+## Physical Ethernet monitoring and host dashboard
+
+Optional physical Ethernet port discovery uses the FRITZ!OS HTTPS REST endpoint and existing SID authentication. Set `ENABLE_ETHPORT=true` to collect negotiated link speed, carrier and EEE information. `ETHPORT_VERIFY_TLS` defaults to `true`. Per-port minimum-speed macros enable alerts for selected links only. `EXCLUDED_ITEM_KEYS` optionally skips exact item keys separated by semicolons.
+
+The template also includes a native host dashboard with four pages. See [installation and configuration](INSTALL-ETHPORT.md) for details.
