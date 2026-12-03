@@ -56,6 +56,9 @@ INTERVAL = os.environ.get("INTERVAL", "60s")
 DEBUG = os.environ.get("ZABBIX_SENDER_DEBUG", "false").lower() in ("true", "1", "yes")
 
 # Feature toggles
+ENABLE_ETHPORT = os.environ.get("ENABLE_ETHPORT", "false").lower() in ("true", "1", "yes")
+ETHPORT_VERIFY_TLS = os.environ.get("ETHPORT_VERIFY_TLS", "true").lower() in ("true", "1", "yes")
+EXCLUDED_ITEM_KEYS = {k.strip() for k in os.environ.get("EXCLUDED_ITEM_KEYS", "").split(";") if k.strip()}
 ENABLE_LUA = os.environ.get("ENABLE_LUA", "true").lower() in ("true", "1", "yes")
 ENABLE_CALLMONITOR = os.environ.get("ENABLE_CALLMONITOR", "false").lower() in (
     "true",
@@ -867,6 +870,25 @@ class FritzBoxLUA:
             log.debug("LUA data.lua?page=%s xhrId=%s error: %s", page, xhr_id, e)
             return None
 
+    def ethernet_ports(self):
+        if not self._ensure_session():
+            raise RuntimeError("Ethernet API authentication failed")
+        # REST endpoint uses HTTPS even when legacy LUA uses HTTP.
+        url = "https://" + self.base_url.split("://", 1)[1] + "/api/v0/generic/eth_ports"
+        for attempt in range(2):
+            resp = self.session.get(url, headers={"Authorization": f"AVM-SID {self.sid}",
+                "Accept": "application/json"}, timeout=10, verify=ETHPORT_VERIFY_TLS,
+                allow_redirects=False)
+            if resp.status_code in (401, 403) and attempt == 0:
+                self.sid = None
+                if not self._get_sid():
+                    raise RuntimeError("Ethernet API reauthentication failed")
+                continue
+            if resp.status_code != 200:
+                raise RuntimeError(f"Ethernet API HTTP {resp.status_code}")
+            return resp.json()
+        raise RuntimeError("Ethernet API authentication rejected")
+
     def query_lua(self, params):
         if not self._ensure_session():
             return None
@@ -878,6 +900,36 @@ class FritzBoxLUA:
             return resp.json() if resp.status_code == 200 else None
         except:
             return None
+
+
+def collect_ethports(lua):
+    data = lua.ethernet_ports()
+    ports = data["eth"]
+    if not isinstance(ports, list) or not ports:
+        raise ValueError("Ethernet API returned no ports")
+    metrics = {}
+    discovery = []
+    seen = set()
+    for port in ports:
+        interface = port["ifname"]
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", interface) or interface in seen:
+            raise ValueError("Invalid or duplicate Ethernet interface")
+        seen.add(interface)
+        discovery.append({"{#IFNAME}": interface, "{#PORTLABEL}": port["label"]})
+        for field in ("speed", "maxspeed", "carrier", "eee_active", "eee_supported", "eee_mode", "portmode"):
+            if field not in port:
+                if field in ("speed", "maxspeed", "carrier"):
+                    raise ValueError(f"Missing Ethernet field {field}")
+                continue
+            value = int(port[field])
+            if value < 0 or (field in ("carrier", "eee_active", "eee_supported") and value not in (0, 1)):
+                raise ValueError(f"Invalid Ethernet field {field}")
+            metrics[f"fritzbox.ethport[{interface},{field}]"] = value
+        for field in ("function", "label", "speed_list"):
+            if port.get(field):
+                metrics[f"fritzbox.ethport[{interface},{field}]"] = port[field]
+    metrics["fritzbox.ethport.discovery"] = json.dumps({"data": discovery})
+    return metrics
 
 
 def _safe_int(val, default=0):
@@ -2031,7 +2083,7 @@ def send_to_zabbix(metrics):
         return False
     lines = []
     for k, v in metrics.items():
-        if v is None:
+        if k in EXCLUDED_ITEM_KEYS or v is None:
             continue
         if isinstance(v, bool):
             v = 1 if v else 0
@@ -2076,7 +2128,7 @@ def send_to_zabbix(metrics):
 
 
 def send_log_events_to_zabbix(log_events):
-    if not log_events or not ZABBIX_SERVER:
+    if DEVICE_LOG_ITEM_KEY in EXCLUDED_ITEM_KEYS or not log_events or not ZABBIX_SERVER:
         return False
 
     lines = []
@@ -2163,7 +2215,7 @@ def collect_all(fc, lua, cmon):
             log.debug("TR-064 %s: %d items", name, len(r))
         except Exception as e:
             log.warning("TR-064 %s: %s", name, e)
-    if lua:
+    if lua and ENABLE_LUA:
         lua_collectors = [
             ("system", collect_lua_system),
             ("traffic", collect_lua_traffic),
@@ -2184,6 +2236,11 @@ def collect_all(fc, lua, cmon):
                 log.debug("LUA %s: %d items", name, len(r))
             except Exception as e:
                 log.warning("LUA %s: %s", name, e)
+    if lua and ENABLE_ETHPORT:
+        try:
+            m.update(collect_ethports(lua))
+        except Exception as e:
+            log.warning("Ethernet API collection failed: %s", e)
     if cmon:
         try:
             m.update(cmon.get_metrics())
@@ -2234,7 +2291,7 @@ def main():
             time.sleep(30)
 
     lua = None
-    if ENABLE_LUA:
+    if ENABLE_LUA or ENABLE_ETHPORT:
         try:
             lua = FritzBoxLUA(
                 FRITZBOX_IP, FRITZBOX_USER, FRITZBOX_PASSWD, FRITZBOX_USE_TLS
@@ -2259,6 +2316,8 @@ def main():
             if DEBUG:
                 for k, v in sorted(metrics.items()):
                     log.debug("  %s = %s", k, v)
+            if ENABLE_ETHPORT and "fritzbox.ethport.discovery" in metrics:
+                send_to_zabbix({"fritzbox.ethport.discovery": metrics.pop("fritzbox.ethport.discovery")})
             send_to_zabbix(metrics)
             send_log_events_to_zabbix(device_log_events)
         except Exception as e:
